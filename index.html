@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IT Support Dashboard</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui;background:#101114;color:#eee}body{max-width:900px;margin:3rem auto;padding:0 1rem}h1{color:#e6bf67}section{display:flex;gap:1rem;flex-wrap:wrap}.card{flex:1;min-width:120px;background:#202229;padding:1rem;border-radius:12px}strong{display:block;font-size:2rem}label{display:block;margin:1.5rem 0}select{font:inherit;padding:.5rem}table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:.8rem;border-bottom:1px solid #444}caption{text-align:left;padding:.5rem 0}footer{margin-top:2rem;color:#aaa}
+</style>
+</head>
+<body>
+<h1>IT Support Dashboard</h1>
+<p>Track sample help desk tickets. All data is fictional.</p>
+<section aria-label="Ticket totals">
+<div class="card">Open<strong id="open">0</strong></div>
+<div class="card">In progress<strong id="progress">0</strong></div>
+<div class="card">Resolved<strong id="resolved">0</strong></div>
+</section>
+<label>Filter status <select id="filter"><option value="all">All</option><option>Open</option><option>In progress</option><option>Resolved</option></select></label>
+<table><caption>Sample tickets</caption><thead><tr><th scope="col">ID</th><th scope="col">Issue</th><th scope="col">Status</th></tr></thead><tbody id="tickets"></tbody></table>
+<footer>Portfolio prototype built with AI assistance. No company or customer data.</footer>
+<script>
+const tickets=[{id:101,issue:"Printer not responding",status:"Open"},{id:102,issue:"Driver installation",status:"In progress"},{id:103,issue:"Audio troubleshooting",status:"Resolved"},{id:104,issue:"Software update",status:"Open"}];
+const counts={"Open":"open","In progress":"progress","Resolved":"resolved"};
+for(const [status,id] of Object.entries(counts)){document.getElementById(id).textContent=tickets.filter(t=>t.status===status).length;}
+const filter=document.getElementById("filter");
+function render(){
+ const rows=tickets.filter(t=>filter.value==="all"||t.status===filter.value).map(t=>{
+  const row=document.createElement("tr");
+  for(const value of [t.id,t.issue,t.status]){const cell=document.createElement("td");cell.textContent=value;row.append(cell);}
+  return row;
+ });
+ document.getElementById("tickets").replaceChildren(...rows);
+}
+filter.addEventListener("change",render);render();
+</script>
+</body></html>

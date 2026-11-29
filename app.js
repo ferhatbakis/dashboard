@@ -1,0 +1,15 @@
+'use strict';
+const C=TicketCore,$=id=>document.getElementById(id),key='it-dashboard-v2';
+const samples=[{id:101,issue:'Printer not responding',priority:'Medium',status:'Open'},{id:102,issue:'Driver installation',priority:'High',status:'In progress'},{id:103,issue:'Audio troubleshooting',priority:'Low',status:'Resolved'},{id:104,issue:'Software update',priority:'Medium',status:'Open'}];
+function load(){try{const raw=localStorage.getItem(key);if(raw===null)return samples;const data=JSON.parse(raw);if(Array.isArray(data)&&data.every(C.valid)&&new Set(data.map(t=>t.id)).size===data.length)return data;}catch{}return samples}
+let tickets=load();
+function save(){try{localStorage.setItem(key,JSON.stringify(tickets));return true}catch{return false}}
+function say(message){$('notice').textContent=message}
+function persist(message){say(save()?message:message+' Storage unavailable; changes are session-only.');render()}
+function filtered(){return C.select(tickets,{search:$('search').value,status:$('filter').value,priority:$('priority').value,sort:$('sort').value})}
+function render(){const stats=$('stats');stats.replaceChildren();for(const [name,count] of Object.entries(C.counts(tickets))){const card=document.createElement('div');card.className='card';card.append(name);const n=document.createElement('strong');n.textContent=count;card.append(n);stats.append(card)}
+const body=$('tickets');body.replaceChildren();for(const t of filtered()){const row=body.insertRow();for(const v of [t.id,t.issue,t.priority])row.insertCell().textContent=v;const select=document.createElement('select');select.setAttribute('aria-label','Status for ticket '+t.id);for(const s of C.statuses){const o=new Option(s,s,s===t.status,s===t.status);select.add(o)}select.onchange=()=>{tickets=C.changeStatus(tickets,t.id,select.value);persist('Status updated.')};row.insertCell().append(select);const del=document.createElement('button');del.textContent='Delete';del.setAttribute('aria-label','Delete ticket '+t.id);del.onclick=()=>{if(confirm('Delete this sample ticket?')){tickets=tickets.filter(x=>x.id!==t.id);persist('Ticket deleted.')}};row.insertCell().append(del)}
+if(!body.rows.length){const cell=body.insertRow().insertCell();cell.colSpan=5;cell.textContent='No matching tickets.'}}
+$('ticket-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.currentTarget);try{tickets=C.add(tickets,String(f.get('issue')),String(f.get('priority')));e.currentTarget.reset();persist('Ticket created.')}catch(err){say(err.message)}};
+for(const id of ['search','filter','priority','sort'])$(id).addEventListener(id==='search'?'input':'change',render);
+$('export').onclick=()=>{const url=URL.createObjectURL(new Blob([C.csv(filtered())],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='tickets.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);say('Exported matching tickets.')};render();

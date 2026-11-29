@@ -1,0 +1,15 @@
+const test=require('node:test'),assert=require('node:assert/strict'),C=require('./ticket-core');
+const a=[{id:101,issue:'Printer',status:'Open',priority:'Low'},{id:102,issue:'Driver',status:'Resolved',priority:'High'}];
+test('counts all statuses',()=>assert.deepEqual(C.counts(a),{Open:1,'In progress':0,Resolved:1}));
+test('search is case insensitive',()=>assert.equal(C.select(a,{search:'PRINT'})[0].id,101));
+test('search by ID',()=>assert.equal(C.select(a,{search:'102'}).length,1));
+test('combine filters',()=>assert.equal(C.select(a,{status:'Open',priority:'High'}).length,0));
+test('priority sorting',()=>assert.equal(C.select(a,{sort:'priority'})[0].id,102));
+test('oldest sorting',()=>assert.equal(C.select(a,{sort:'old'})[0].id,101));
+test('add and trim',()=>assert.deepEqual(C.add(a,'  Network  ','Medium').at(-1),{id:103,issue:'Network',priority:'Medium',status:'Open'}));
+test('reject blank issue',()=>assert.throws(()=>C.add(a,' ','Low')));
+test('reject unknown priority',()=>assert.throws(()=>C.add(a,'Test','Critical')));
+test('status change does not mutate',()=>{assert.equal(C.changeStatus(a,101,'Resolved')[0].status,'Resolved');assert.equal(a[0].status,'Open')});
+test('reject unknown status',()=>assert.throws(()=>C.changeStatus(a,101,'Unknown')));
+test('CSV quotes and neutralizes formulas',()=>assert.ok(C.csv([{...a[0],issue:'=SUM(1,2)'}]).includes('"\'=SUM(1,2)"')));
+test('invalid stored ticket',()=>assert.equal(C.valid({...a[0],id:-1}),false));
